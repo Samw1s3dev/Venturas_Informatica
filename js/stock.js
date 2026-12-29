@@ -1,0 +1,20 @@
+/* Peças e estoque */
+function logStock(part,qty,reason){part.qty+=qty;db.stockLog.push({id:uid(),partId:part.id,at:now(),qty,balance:part.qty,reason})}
+/* aplica a diferença entre os itens antigos e novos de uma OS; não deixa o estoque negativo */
+function moveStock(before,after,ref){const diff={};for(const i of before)if(i.partId)diff[i.partId]=(diff[i.partId]||0)+i.qty;for(const i of after)if(i.partId)diff[i.partId]=(diff[i.partId]||0)-i.qty;
+ const changes=Object.entries(diff).filter(([,q])=>q).map(([id,q])=>[byId('parts',id),q]).filter(([p])=>p);
+ const short=changes.find(([p,q])=>p.qty+q<0);if(short){toast(`Estoque insuficiente de "${short[0].name}": há ${short[0].qty} un.`);return false}
+ changes.forEach(([p,q])=>logStock(p,q,(q<0?'Uso na ':'Devolução da ')+ref));return true}
+const lowStock=()=>db.parts.filter(p=>p.qty<=p.min);
+pages.stock={title:'Peças e estoque',render(el){searchable(el,'Buscar peça ou código...',btn('＋ Nova peça','editPart','','primary')+btn('Histórico','stockHistory','','secondary'),s=>table(['Código','Peça','Custo','Venda','Estoque','Mínimo','Ações'],
+ db.parts.filter(p=>(p.code+' '+p.name+' '+p.category).toLowerCase().includes(s)).map(p=>row([esc(p.code),`${esc(p.name)}<br><span class="muted">${esc(p.category)}</span>`,money(p.cost),money(p.price),`<b>${p.qty}</b> ${p.qty<=p.min?badge(p.qty?'Baixo':'Sem estoque',p.qty?'warn':'bad'):''}`,p.min,`<div class="actions">${btn('± Movimentar','stockMove',p.id)}${btn('Editar','editPart',p.id)}${btn('Excluir','delPart',p.id)}</div>`],p.qty<=p.min?'row-alert':'')),'Nenhuma peça cadastrada.'))}};
+actions.editPart=id=>{const p=byId('parts',id);modal(p?'Editar peça':'Nova peça',`<form id="f" class="form-grid">${field('Nome da peça','name',p?.name,'text',{required:true})}${field('Código','code',p?.code)}${field('Categoria','category',p?.category)}${field('Custo (R$)','cost',p?.cost??'','number')}${field('Preço de venda (R$)','price',p?.price??'','number',{required:true})}${field('Estoque mínimo','min',p?.min??1,'number',{step:1})}${p?'':field('Quantidade inicial','qty',0,'number',{step:1})}${formButtons('Salvar peça')}</form>`);
+ onSubmit('#f',v=>{const data={name:v.name.trim(),code:v.code,category:v.category,cost:cents(v.cost),price:cents(v.price),min:Math.floor(Number(v.min)||0)};if(!data.name)return toast('Informe o nome.');
+  if(p)Object.assign(p,data);else{const n={id:uid(),...data,qty:0};db.parts.push(n);const q=Math.floor(Number(v.qty)||0);if(q>0)logStock(n,q,'Saldo inicial')}save();closeModal();render();toast('Peça salva.')})};
+actions.delPart=id=>remove('parts',id,['orders','quotes'].some(k=>db[k].some(x=>x.items.some(i=>i.partId===id))));
+actions.stockMove=id=>{const p=byId('parts',id);modal('Movimentar · '+p.name,`<form id="f" class="form-grid">${select('Tipo','kind',[['in','Entrada (compra)'],['out','Saída (perda, uso interno)'],['set','Ajuste de inventário (novo saldo)']],'in')}${field('Quantidade','qty',1,'number',{step:1,required:true})}${field('Motivo / fornecedor','reason','','text',{full:true})}<label class="check"><input type="checkbox" name="expense"> Lançar a compra como despesa no financeiro (custo × quantidade)</label><div class="field full muted">Saldo atual: ${p.qty} un.</div>${formButtons('Confirmar')}</form>`);
+ onSubmit('#f',v=>{const q=Math.floor(Number(v.qty)),delta=v.kind==='in'?q:v.kind==='out'?-q:q-p.qty;if(q<0||(v.kind!=='set'&&!q))return toast('Informe a quantidade.');if(p.qty+delta<0)return toast('O estoque não pode ficar negativo.');
+  logStock(p,delta,({in:'Entrada',out:'Saída',set:'Ajuste'})[v.kind]+(v.reason?': '+v.reason:''));
+  if(v.expense&&v.kind==='in'&&p.cost>0)db.expenses.push({id:uid(),date:today(),description:`Compra de ${q} × ${p.name}`,category:'Peças',method:'Outro',value:cents(q*p.cost)});
+  save();closeModal();render();toast('Estoque atualizado.')})};
+actions.stockHistory=()=>modal('Histórico de estoque',table(['Data','Peça','Qtd.','Saldo','Motivo'],db.stockLog.slice(-200).reverse().map(l=>row([dateTime(l.at),esc(byId('parts',l.partId)?.name||'Peça removida'),(l.qty>0?'+':'')+Number(l.qty),Number(l.balance),esc(l.reason)])),'Sem movimentações.'));

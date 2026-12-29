@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#14243a">
+  <title>Ventura's Informática | Sistema 2.1</title>
+  <link rel="icon" id="favicon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand" id="brand"></div>
+    <nav id="nav"></nav>
+    <div class="sidebar-foot">Versão 2.1 • Sistema local<br>Seus dados ficam neste dispositivo</div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div><span class="eyebrow">GESTÃO TÉCNICA</span><h1 id="page-title">Painel</h1></div>
+      <div class="actions"><button class="secondary" data-action="newQuote">＋ Orçamento</button><button class="primary" data-action="newOrder">＋ Ordem de serviço</button></div>
+    </header>
+    <div id="backup-banner"></div>
+    <section id="app-content"></section>
+    <footer>Ventura's Informática · Sistema 2.1 · <span id="today"></span></footer>
+  </main>
+  <div id="modal-root"></div>
+  <div id="print-root"></div>
+  <div id="toast" role="status"></div>
+  <script src="js/core.js"></script>
+  <script src="js/documents.js"></script>
+  <script src="js/signature.js"></script>
+  <script src="js/registry.js"></script>
+  <script src="js/quotes.js"></script>
+  <script src="js/orders.js"></script>
+  <script src="js/movements.js"></script>
+  <script src="js/stock.js"></script>
+  <script src="js/finance.js"></script>
+  <script src="js/backup.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
